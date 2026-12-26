@@ -1,0 +1,761 @@
+--- a/src/dispatcher.rs
++++ b/src/dispatcher.rs
+@@ -28,1 +28,18 @@
++use windows::Win32::System::Threading::{CloseThreadpool, CreateThreadpool, PTP_POOL, SetThreadpoolThreadMaximum, SetThreadpoolThreadMinimum};
++
++// Shared by all dispatchers until process exit: submitted timers can outlive a dispatcher.
++fn dispatcher_pool() -> PTP_POOL {
++    static POOL: std::sync::OnceLock<PTP_POOL> = std::sync::OnceLock::new();
++    *POOL.get_or_init(|| unsafe {
++        let Ok(pool) = CreateThreadpool(None) else { return PTP_POOL::default() };
++        const WORKERS: u32 = 4;
++        SetThreadpoolThreadMaximum(pool, WORKERS);
++        if SetThreadpoolThreadMinimum(pool, WORKERS).is_err() {
++            CloseThreadpool(pool);
++            return PTP_POOL::default();
++        }
++        pool
++    })
++}
++
+ pub(crate) struct WindowsDispatcher {
+@@ -42,1 +59,2 @@
++        let _ = dispatcher_pool();
+         let main_thread_id = current().id();
+@@ -56,1 +74,2 @@
+             Version: 3,
++            Pool: dispatcher_pool(),
+@@ -77,1 +96,6 @@
+-            if let Ok(timer) = CreateThreadpoolTimer(Some(run_timer_callback), Some(context), None)
++            let environ = TP_CALLBACK_ENVIRON_V3 {
++                Version: 3, Pool: dispatcher_pool(), CallbackPriority: TP_CALLBACK_PRIORITY_NORMAL,
++                Size: size_of::<TP_CALLBACK_ENVIRON_V3>() as u32,
++                ..Default::default()
++            };
++            if let Ok(timer) = CreateThreadpoolTimer(Some(run_timer_callback), Some(context), Some(&environ))
+--- a/src/direct_manipulation.rs
++++ b/src/direct_manipulation.rs
+@@ -109,6 +109,11 @@
+         unsafe {
+             self.update_manager.Update(None).log_err();
+         }
++    }
++
++    pub fn needs_update(&self) -> bool {
++        matches!(unsafe { self.viewport.GetStatus() },
++            Ok(DIRECTMANIPULATION_RUNNING | DIRECTMANIPULATION_INERTIA))
+     }
+ 
+     pub fn drain_events(&self) -> Vec<PlatformInput> {
+--- a/src/events.rs
++++ b/src/events.rs
+@@ -29,7 +29,8 @@
+ pub(crate) const WM_GPUI_KEYBOARD_LAYOUT_CHANGED: u32 = WM_GPUI_FORCE_UPDATE_WINDOW + 1;
+ pub(crate) const WM_GPUI_GPU_DEVICE_LOST: u32 = WM_GPUI_KEYBOARD_LAYOUT_CHANGED + 1;
+ pub(crate) const WM_GPUI_DISPLAYS_CHANGED: u32 = WM_GPUI_GPU_DEVICE_LOST + 1;
+-pub(crate) const WM_GPUI_PRESENTABILITY_CHANGED: u32 = WM_GPUI_DISPLAYS_CHANGED + 1;
++pub(crate) const WM_GPUI_FRAME_READY: u32 = WM_GPUI_DISPLAYS_CHANGED + 1;
+ 
+ const SIZE_MOVE_LOOP_TIMER_ID: usize = 1;
++pub(crate) const STANDBY_SHRINK_TIMER_ID: usize = 2;
++pub(crate) const IME_ATTACH_TIMER_ID: usize = 3;
+ 
+@@ -93,8 +93,11 @@
+             // The GPUI event is dispatched in between, so a click handler runs while `active_window` is still
+             // whichever window was active before the click. If that handler consumes the
+             // press, `DefWindowProc` never sees it, so the window is never activated at all.
+-            // So, let's eagerly activate the window.
+-            WM_MOUSEACTIVATE => Some(MA_ACTIVATE as isize),
++            // Respect explicitly non-activating drawers while still delivering the click.
++            WM_MOUSEACTIVATE => {
++                let style = unsafe { GetWindowLongW(handle, GWL_EXSTYLE) } as u32;
++                Some(if style & WS_EX_NOACTIVATE.0 != 0 { MA_NOACTIVATE } else { MA_ACTIVATE } as isize)
++            }
+             WM_ACTIVATE => self.handle_activate_msg(wparam),
+             WM_CREATE => self.handle_create_msg(handle),
+             WM_MOVE => self.handle_move_msg(handle, lparam),
+@@ -159,7 +162,14 @@
+             WM_SHOWWINDOW => self.handle_window_visibility_changed(handle, wparam),
+             DM_POINTERHITTEST => self.handle_dm_pointer_hit_test(wparam),
+             WM_GETOBJECT => self.handle_wm_getobject(wparam, lparam),
+-            WM_GPUI_PRESENTABILITY_CHANGED => self.handle_presentability_changed(wparam),
++            WM_GPUI_FRAME_READY if wparam.0 == self.validation_number => {
++                if self.visibility() == WindowVisibility::Visible {
++                    self.draw_window(handle, false)
++                } else {
++                    self.state.frame_signal.take();
++                    Some(0)
++                }
++            }
+             WM_GPUI_CURSOR_STYLE_CHANGED | WM_GPUI_FORCE_UPDATE_WINDOW => {
+                 self.handle_gpui_events(handle, msg, wparam, lparam)
+             }
+@@ -231,9 +241,9 @@
+         // Don't resize the renderer when the window is minimized, but record that it was minimized so
+         // that on restore the swap chain can be recreated via `update_drawable_size_even_if_unchanged`.
+         if wparam.0 == SIZE_MINIMIZED as usize {
+-            self.state
+-                .restore_from_minimized
+-                .set(self.state.callbacks.request_frame.take());
++            if let Some(callback) = self.state.callbacks.request_frame.take() {
++                self.state.restore_from_minimized.set(Some(callback));
++            }
+             return Some(0);
+         }
+ 
+@@ -265,7 +276,13 @@
+         let new_logical_size = device_size.to_pixels(scale_factor);
+ 
+         self.state.logical_size.set(new_logical_size);
+-        if should_resize_renderer {
+-            self.state.renderer.borrow_mut().resize(device_size);
++        if should_resize_renderer {
++            if self.state.last_visibility.get() != Some(WindowVisibility::Hidden) {
++                self.standby_shrunk.set(false);
++                self.state.renderer.borrow_mut().resize(device_size);
++            } else {
++                self.standby_shrunk.set(true);
++            }
+         }
+         if let Some(mut callback) = self.state.callbacks.resize.take() {
+@@ -308,4 +325,16 @@
+             self.handle_paint_msg(handle)
++        } else if wparam.0 == STANDBY_SHRINK_TIMER_ID {
++            let _ = unsafe { KillTimer(Some(handle), STANDBY_SHRINK_TIMER_ID) };
++            if !self.destroyed.get()
++                && self.visibility() == WindowVisibility::Hidden
++                && self.state.last_visibility.get() == Some(WindowVisibility::Hidden)
++                && !self.standby_shrunk.replace(true)
++            {
++                self.state
++                    .renderer
++                    .borrow_mut()
++                    .resize(size(DevicePixels(1), DevicePixels(1)));
++            }
++            Some(0)
++        } else if wparam.0 == IME_ATTACH_TIMER_ID {
++            let _ = unsafe { KillTimer(Some(handle), IME_ATTACH_TIMER_ID) };
++            self.ime_attach_armed.set(false);
++            let wants_ime = !self.destroyed.get()
++                && self.visibility() == WindowVisibility::Visible
++                && self.state.last_visibility.get() != Some(WindowVisibility::Hidden)
++                && self
++                    .with_input_handler(|h| h.query_accepts_text_input())
++                    .unwrap_or(false);
++            if wants_ime && !self.state.ime_enabled.replace(true) {
++                unsafe {
++                    ImmAssociateContextEx(handle, HIMC::default(), IACE_DEFAULT)
++                        .ok()
++                        .log_err();
++                }
++            }
++            Some(0)
+         } else {
+             None
+         }
+@@ -698,29 +698,42 @@
++    pub(crate) fn detach_ime_immediately(&self, handle: HWND) {
++        let _ = unsafe { KillTimer(Some(handle), IME_ATTACH_TIMER_ID) };
++        self.ime_attach_armed.set(false);
++        if self.state.ime_enabled.replace(false) {
++            unsafe {
++                if GetFocus() == handle
++                    && let Some(ctx) = ImeContext::get(handle)
++                {
++                    ImmNotifyIME(*ctx, NI_COMPOSITIONSTR, CPS_COMPLETE, 0)
++                        .ok()
++                        .log_err();
++                }
++                ImmAssociateContextEx(handle, HIMC::default(), 0)
++                    .ok()
++                    .log_err();
++            }
++        }
++    }
++
+     fn update_ime_enabled(&self, handle: HWND) {
+-        let ime_enabled = self
+-            .with_input_handler(|input_handler| input_handler.query_accepts_text_input())
+-            .unwrap_or(false);
+-        if ime_enabled == self.state.ime_enabled.get() {
+-            return;
+-        }
+-        self.state.ime_enabled.set(ime_enabled);
+-        unsafe {
+-            if ime_enabled {
+-                ImmAssociateContextEx(handle, HIMC::default(), IACE_DEFAULT)
+-                    .ok()
+-                    .log_err();
+-            } else {
+-                // The IME context is per-thread, so without this check a change in this
+-                // window's text input state could commit an IME composition happening in another window.
+-                if GetFocus() == handle
+-                    && let Some(ctx) = ImeContext::get(handle)
+-                {
+-                    ImmNotifyIME(*ctx, NI_COMPOSITIONSTR, CPS_COMPLETE, 0)
+-                        .ok()
+-                        .log_err();
+-                }
+-                ImmAssociateContextEx(handle, HIMC::default(), 0)
+-                    .ok()
+-                    .log_err();
+-            }
++        let ime_enabled = self.visibility() == WindowVisibility::Visible
++            && self.state.last_visibility.get() != Some(WindowVisibility::Hidden)
++            && self
++                .with_input_handler(|input_handler| input_handler.query_accepts_text_input())
++                .unwrap_or(false);
++        if !ime_enabled {
++            self.detach_ime_immediately(handle);
++            return;
++        }
++        if self.state.ime_enabled.get() || self.ime_attach_armed.replace(true) {
++            return;
++        }
++        unsafe {
++            SetTimer(Some(handle), IME_ATTACH_TIMER_ID, 150, None);
+         }
+     }
+@@ -1286,42 +1296,53 @@
+         wparam: WPARAM,
+     ) -> Option<isize> {
++        if wparam.0 == 0 {
++            self.detach_ime_immediately(handle);
++        }
+         self.report_visibility();
+-        if wparam.0 == 1 {
++        if wparam.0 == 1 && self.state.last_visibility.get() != Some(WindowVisibility::Hidden) {
+             self.draw_window(handle, false);
+         }
+         None
+-    }
+-
+-    /// The vsync thread saw the window become presentable or stop being so.
+-    /// Cloaking, e.g. switching virtual desktops, sends the window no message
+-    /// of its own.
+-    fn handle_presentability_changed(self: &Rc<Self>, wparam: WPARAM) -> Option<isize> {
+-        if wparam.0 != self.validation_number {
+-            return None;
+-        }
+-        self.report_visibility();
+-        Some(0)
+     }
+ 
+     // The window procedure can run while GPUI is updating this window (e.g.
+     // `ShowWindow` from an action handler), so deliver observers after that
+     // update completes, as activation does. The state is read at delivery so
+     // a burst of messages collapses to the final value.
+-    fn report_visibility(self: &Rc<Self>) {
+-        if self.state.last_visibility.get().is_none() {
++    pub(crate) fn report_visibility(self: &Rc<Self>) {
++        if self.state.last_visibility.get().is_none() || self.visibility_queued.replace(true) {
+             return;
+         }
+         let this = self.clone();
+         self.executor
+             .spawn(async move {
++                if !this.visibility_queued.take() || this.destroyed.get() {
++                    return;
++                }
+                 let visibility = this.visibility();
+                 if this.state.last_visibility.get() == Some(visibility) {
+                     return;
+                 }
+                 this.state.last_visibility.set(Some(visibility));
++                // Defer 1x1 standby shrink by 2 s so rapid hide/show bursts keep the
++                // live swap chain without churning D3D11 ResizeBuffers or driver threads.
++                let visible = visibility == WindowVisibility::Visible;
++                let mut rect = RECT::default();
++                if !visible {
++                    this.detach_ime_immediately(this.hwnd);
++                    this.reveal_pending.set(false);
++                    if !this.standby_shrunk.get() {
++                        unsafe {
++                            SetTimer(Some(this.hwnd), STANDBY_SHRINK_TIMER_ID, 2000, None);
++                        }
++                    }
++                } else {
++                    let _ = unsafe { KillTimer(Some(this.hwnd), STANDBY_SHRINK_TIMER_ID) };
++                    if this.standby_shrunk.get()
++                        && unsafe { GetClientRect(this.hwnd, &mut rect) }.is_ok()
++                    {
++                        this.standby_shrunk.set(false);
++                        this.state.renderer.borrow_mut().resize(size(
++                            DevicePixels(rect.right.max(1)),
++                            DevicePixels(rect.bottom.max(1)),
++                        ));
++                    }
++                    this.reveal_pending.set(true);
++                }
+                 if let Some(mut callback) = this.state.callbacks.visibility_change.take() {
+                     callback(visibility);
+                     this.state.callbacks.visibility_change.set(Some(callback));
++                }
++                // Deliver the restored frame outside WM_SHOWWINDOW, after GPUI has
++                // observed the new size and visibility. Reentrant draws still use DWM.
++                if this.reveal_pending.get() && !this.destroyed.get()
++                    && this.visibility() == WindowVisibility::Visible
++                {
++                    this.draw_window(this.hwnd, false);
+                 }
+             })
+             .detach();
+@@ -1367,11 +1387,18 @@
+ 
+     fn handle_dm_pointer_hit_test(&self, wparam: WPARAM) -> Option<isize> {
+         self.state.direct_manipulation.on_pointer_hit_test(wparam);
++        self.request_vsync();
+         None
+     }
+ 
+     #[inline]
+     fn draw_window(&self, handle: HWND, force_render: bool) -> Option<isize> {
++        if self.state.last_visibility.get() == Some(WindowVisibility::Hidden) {
++            // A paint can beat the deferred visibility report. Do not consume GPUI
++            // frame demand against the 1x1 standby swap chain.
++            unsafe { ValidateRect(Some(handle), None).ok().log_err() };
++            return Some(0);
++        }
+         let Some(_guard) = self.state.draw_coordinator.try_begin_draw() else {
+             log::debug!("deferring re-entrant draw of window {handle:?}");
+             if force_render {
+@@ -1379,16 +1406,17 @@
+             }
+             // Validate the region so a nested message pump doesn't keep
+             // re-dispatching WM_PAINT for the still-invalid region in a busy
+-            // loop until the in-progress draw unwinds. The vsync thread
+-            // re-invalidates every window on each vsync (see
+-            // `begin_vsync_thread`), so the deferred frame still gets drawn,
+-            // at most one vsync late.
++            // loop until the in-progress draw unwinds.
++            self.request_vsync();
+             unsafe { ValidateRect(Some(handle), None).ok().log_err() };
+             return Some(0);
+         };
+         let mut request_frame = self.state.callbacks.request_frame.take()?;
+ 
+         self.state.direct_manipulation.update();
++        if self.state.direct_manipulation.needs_update() {
++            self.request_vsync();
++        }
+ 
+         let events = self.state.direct_manipulation.drain_events();
+         if !events.is_empty() {
+@@ -1400,7 +1428,10 @@
+             }
+         }
+ 
+-        let force_render = force_render || self.state.force_render_pending.take();
++        // Only consume the one-shot presentation after acquiring the draw guard
++        // and callback, so a nested paint cannot lose the reveal.
++        let reveal = self.reveal_pending.take();
++        let force_render = self.state.force_render_pending.take() || force_render || reveal;
+         if force_render {
+             // Re-enable drawing after a device loss recovery. The forced render
+             // will rebuild the scene with fresh atlas textures.
+@@ -1411,7 +1442,7 @@
+             |(at, source)| (Some(at), source),
+         );
+         request_frame(RequestFrameOptions {
+-            require_presentation: false,
++            require_presentation: reveal,
+             force_render,
+             signal_at,
+             signal_source,
+--- a/src/gpui_windows.rs
++++ b/src/gpui_windows.rs
+@@ -1,5 +1,3 @@
+-#![cfg(target_os = "windows")]
+-
+ mod clipboard;
+ mod destination_list;
+ mod dialog;
+--- a/src/platform.rs
++++ b/src/platform.rs
+@@ -37,14 +37,12 @@
+ use crate::graphics::{GraphicsSession, WINDOWING_REQUIRES_D3D11};
+ use crate::*;
+ use gpui::*;
+-use windows::Win32::Graphics::Gdi::{RDW_INVALIDATE, RedrawWindow};
++use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
+ 
+ struct TrackedWindow {
+     handle: SafeHwnd,
+     frame_signal: Arc<PlatformFrameSignal>,
+-    /// Whether the window was presentable at the last vsync. Only the vsync
+-    /// thread uses it.
+-    presentable: AtomicBool,
++    requested: Arc<AtomicBool>,
+ }
+ 
+ impl TrackedWindow {
+@@ -58,8 +56,7 @@
+     raw_window_handles: Arc<RwLock<SmallVec<[TrackedWindow; 4]>>>,
+     /// The windowing mode to start in, applied when `run` starts. Windowed when unset.
+     initial_windowing: RefCell<Option<WindowingRequest>>,
+-    /// Set to stop the current `VSyncProvider` thread, which runs while windowed.
+-    vsync_stop: RefCell<Option<Arc<AtomicBool>>>,
++    cloak_hook: HWINEVENTHOOK,
+     // The below members will never change throughout the entire lifecycle of the app.
+     /// Created with `headless()`: never windowed, and without a real text system.
+     headless: bool,
+@@ -80,6 +77,7 @@
+ 
+ pub(crate) struct WindowsPlatformInner {
+     state: WindowsPlatformState,
++    pub(crate) vsync: RefCell<Option<std::sync::mpsc::SyncSender<()>>>,
+     raw_window_handles: std::sync::Weak<RwLock<SmallVec<[TrackedWindow; 4]>>>,
+     // The below members will never change throughout the entire lifecycle of the app.
+     validation_number: usize,
+@@ -238,6 +236,7 @@
+             .inner
+             .take()
+             .context("CreateWindowExW did not run correctly")??;
++        CLOAK_TARGET.set(Rc::downgrade(&inner));
+         let mut power_status = SYSTEM_POWER_STATUS::default();
+         match unsafe { GetSystemPowerStatus(&mut power_status) } {
+             Ok(()) => inner
+@@ -277,7 +276,12 @@
+             handle,
+             raw_window_handles,
+             initial_windowing: RefCell::new(None),
+-            vsync_stop: RefCell::new(None),
++            // Virtual desktop switches do not send WM_SHOWWINDOW.
++            cloak_hook: unsafe {
++                SetWinEventHook(EVENT_OBJECT_CLOAKED, EVENT_OBJECT_UNCLOAKED, None,
++                    Some(cloak_changed), std::process::id(),
++                    windows::Win32::System::Threading::GetCurrentThreadId(), WINEVENT_OUTOFCONTEXT)
++            },
+             headless,
+             icon,
+             background_executor,
+@@ -455,17 +459,15 @@
+ 
+     /// Stops vsync and releases the graphics session. No window may be open.
+     fn detach_gpu(&self) {
+-        if let Some(stop) = self.vsync_stop.borrow_mut().take() {
+-            // Not joined: the thread can be sending this thread a message. It exits after its
+-            // next vsync, and drops its reference to the devices then.
+-            stop.store(true, Ordering::Release);
+-        }
++        self.inner.vsync.borrow_mut().take();
+         self.inner.state.graphics.borrow_mut().take();
+     }
+ 
+     fn begin_vsync_thread(&self, mut device_monitor: impl FnMut() -> Result<()> + Send + 'static) {
+-        let stop = Arc::new(AtomicBool::new(false));
+-        *self.vsync_stop.borrow_mut() = Some(stop.clone());
++        // One token covers all pending windows. Dropping the sole sender
++        // releases a sleeping worker without joining across SendMessage.
++        let (send, recv) = std::sync::mpsc::sync_channel(1);
++        *self.inner.vsync.borrow_mut() = Some(send);
+         let validation_number = self.inner.validation_number;
+         let all_windows = Arc::downgrade(&self.raw_window_handles);
+ 
+@@ -473,12 +475,9 @@
+             .name("VSyncProvider".to_owned())
+             .spawn(move || {
+                 let vsync_provider = VSyncProvider::new();
+-                loop {
++                while recv.recv().is_ok() {
+                     let signal_source = vsync_provider.wait_for_vsync();
+                     let signal_at = PlatformFrameSignal::capture(scheduler::Instant::now);
+-                    if stop.load(Ordering::Acquire) {
+-                        break;
+-                    }
+                     if let Err(err) = device_monitor() {
+                         panic!("Device lost: {err}");
+                     }
+@@ -486,36 +485,36 @@
+                         break;
+                     };
+                     for hwnd in all_windows.read().iter() {
+-                        let presentable = is_window_presentable(hwnd.as_raw());
+-                        if hwnd.presentable.swap(presentable, Ordering::Relaxed) != presentable {
+-                            unsafe {
+-                                PostMessageW(
+-                                    Some(hwnd.as_raw()),
+-                                    WM_GPUI_PRESENTABILITY_CHANGED,
+-                                    WPARAM(validation_number),
+-                                    LPARAM(0),
+-                                )
+-                            }
+-                            .log_err();
++                        if !hwnd.requested.swap(false, Ordering::AcqRel) {
++                            continue;
+                         }
+                         if let Some(signal_at) = signal_at {
+-                            if presentable {
+-                                hwnd.frame_signal.record(signal_at, signal_source);
+-                            } else {
+-                                // Hidden, minimized or cloaked windows may not
+-                                // paint until shown, so don't latch a signal.
+-                                hwnd.frame_signal.take();
+-                            }
++                            hwnd.frame_signal.record(signal_at, signal_source);
+                         }
++                        // A posted message survives ValidateRect at the end of a slow draw.
+                         unsafe {
+-                            RedrawWindow(Some(hwnd.as_raw()), None, None, RDW_INVALIDATE)
+-                                .ok()
+-                                .log_err();
+-                        }
++                            PostMessageW(Some(hwnd.as_raw()), WM_GPUI_FRAME_READY,
++                                WPARAM(validation_number), LPARAM(0))
++                        }.log_err();
+                     }
+                 }
+             })
+             .unwrap();
++    }
++}
++
++thread_local! {
++    static CLOAK_TARGET: RefCell<Weak<WindowsPlatformInner>> = const { RefCell::new(Weak::new()) };
++}
++
++unsafe extern "system" fn cloak_changed(
++    _: HWINEVENTHOOK, _: u32, hwnd: HWND, _: i32, _: i32, _: u32, _: u32,
++) {
++    // Resolve only registered HWNDs, after releasing the platform window list lock.
++    if let Some(platform) = CLOAK_TARGET.with(|target| target.borrow().upgrade())
++        && let Some(window) = platform.window_from_hwnd(hwnd)
++    {
++        window.report_visibility();
+     }
+ }
+ 
+@@ -782,7 +781,7 @@
+         self.raw_window_handles.write().push(TrackedWindow {
+             handle: handle.into(),
+             frame_signal: window.state.frame_signal.clone(),
+-            presentable: AtomicBool::new(false),
++            requested: window.state.requested.clone(),
+         });
+ 
+         Ok(Box::new(window))
+@@ -1185,6 +1184,7 @@
+         let state = WindowsPlatformState::new();
+         Ok(Rc::new(Self {
+             state,
++            vsync: RefCell::new(None),
+             raw_window_handles: context.raw_window_handles.clone(),
+             dispatcher: context
+                 .dispatcher
+@@ -1511,8 +1511,9 @@
+ 
+ impl Drop for WindowsPlatform {
+     fn drop(&mut self) {
+-        if let Some(stop) = self.vsync_stop.borrow_mut().take() {
+-            stop.store(true, Ordering::Release);
++        self.inner.vsync.borrow_mut().take();
++        if !self.cloak_hook.is_invalid() {
++            unsafe { let _ = UnhookWinEvent(self.cloak_hook); }
+         }
+         unsafe {
+             if let Some(notification) = self.suspend_resume_notification.borrow_mut().take() {
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -57,6 +57,7 @@
+     pub restore_from_minimized: Cell<Option<Box<dyn FnMut(RequestFrameOptions)>>>,
+ 
+     pub callbacks: Callbacks,
++    pub requested: Arc<AtomicBool>,
+     pub frame_signal: Arc<PlatformFrameSignal>,
+     pub input_handler: Cell<Option<PlatformInputHandler>>,
+     pub ime_enabled: Cell<bool>,
+@@ -94,9 +95,12 @@
+ }
+ 
+ pub(crate) struct WindowsWindowInner {
+-    hwnd: HWND,
++    pub(crate) hwnd: HWND,
+     platform: Weak<WindowsPlatformInner>,
+     pub(crate) destroyed: Cell<bool>,
++    activation_queued: Cell<bool>,
++    pub(crate) visibility_queued: Cell<bool>,
++    pub(crate) reveal_pending: Cell<bool>,
++    pub(crate) standby_shrunk: Cell<bool>,
++    pub(crate) ime_attach_armed: Cell<bool>,
+     pub(crate) dialog_owner: Rc<crate::dialog::DialogOwner>,
+     drop_target_helper: IDropTargetHelper,
+     pub(crate) state: WindowsWindowState,
+@@ -173,6 +177,7 @@
+             restore_from_minimized: Cell::new(restore_from_minimized),
+             min_size,
+             callbacks,
++            requested: Arc::new(AtomicBool::new(false)),
+             frame_signal: Arc::new(PlatformFrameSignal::new()),
+             input_handler: Cell::new(input_handler),
+             ime_enabled: Cell::new(true),
+@@ -258,6 +263,18 @@
+ }
+ 
+ impl WindowsWindowInner {
++    pub(crate) fn request_vsync(&self) {
++        if self.destroyed.get() || self.state.last_visibility.get() == Some(WindowVisibility::Hidden) {
++            return;
++        }
++        if let Some(platform) = self.platform.upgrade()
++            && let Some(sender) = platform.vsync.borrow().as_ref()
++            && !self.state.requested.swap(true, std::sync::atomic::Ordering::AcqRel)
++        {
++            let _ = sender.try_send(());
++        }
++    }
++
+     pub(crate) fn unregister(&self) {
+         if let Some(platform) = self.platform.upgrade() {
+             platform.unregister_window(self.hwnd);
+@@ -292,6 +309,9 @@
+             hwnd,
+             platform: context.platform.clone(),
+             destroyed: Cell::new(false),
++            activation_queued: Cell::new(false),
++            visibility_queued: Cell::new(false),
++            reveal_pending: Cell::new(false),
++            standby_shrunk: Cell::new(false),
++            ime_attach_armed: Cell::new(false),
+             dialog_owner: crate::dialog::DialogOwner::new(hwnd),
+             drop_target_helper: context.drop_target_helper.clone(),
+             state,
+@@ -391,7 +411,10 @@
+                 self.toggle_fullscreen();
+             }
+             WindowOpenState::Windowed => unsafe {
+-                SetWindowPlacement(self.hwnd, &open_status.placement)
++                // Apply bounds without implicitly requesting foreground before activate().
++                let mut placement = open_status.placement;
++                placement.showCmd = SW_SHOWNOACTIVATE.0 as u32;
++                SetWindowPlacement(self.hwnd, &placement)
+                     .context("failed to set window placement")?;
+             },
+         }
+@@ -625,6 +648,8 @@
+         if self.inner.destroyed.get() {
+             return;
+         }
++        self.inner.activation_queued.set(false);
++        self.inner.visibility_queued.set(false);
++        self.inner.ime_attach_armed.set(false);
++        let _ = unsafe { KillTimer(Some(self.inner.hwnd), STANDBY_SHRINK_TIMER_ID) };
++        let _ = unsafe { KillTimer(Some(self.inner.hwnd), IME_ATTACH_TIMER_ID) };
+         self.inner.unregister();
+         // Hiding the HWND can report deactivation and visibility changes after
+         // the GPUI window is gone.
+@@ -833,55 +858,42 @@
+     }
+ 
+     fn activate(&self) {
+-        let hwnd = self.inner.hwnd;
++        if self.inner.activation_queued.replace(true) {
++            return;
++        }
+         let this = self.inner.clone();
+         self.inner
+             .executor
+             .spawn(async move {
++                if !this.activation_queued.take() || this.destroyed.get() {
++                    return;
++                }
++                let hwnd = this.hwnd;
+                 this.set_window_placement().log_err();
+-
+                 unsafe {
+-                    // If the window is minimized, restore it.
+                     if IsIconic(hwnd).as_bool() {
+-                        ShowWindowAsync(hwnd, SW_RESTORE).ok().log_err();
++                        let _ = ShowWindow(hwnd, SW_RESTORE);
++                    } else if !IsWindowVisible(hwnd).as_bool() {
++                        let _ = ShowWindow(hwnd, SW_SHOWNA);
+                     }
+-
+-                    SetActiveWindow(hwnd).ok();
+-                    SetFocus(Some(hwnd)).ok();
++                    if this.destroyed.get() || !IsWindowVisible(hwnd).as_bool() {
++                        return;
++                    }
++                    if this.state.last_visibility.get() == Some(WindowVisibility::Hidden) {
++                        this.report_visibility();
++                    }
++                    // The host can grant permission. Windows still owns the decision.
++                    if GetForegroundWindow() != hwnd && !SetForegroundWindow(hwnd).as_bool() {
++                        log::warn!("Windows declined foreground activation");
++                        let _ = FlashWindowEx(&FLASHWINFO {
++                            cbSize: std::mem::size_of::<FLASHWINFO>() as u32,
++                            hwnd,
++                            dwFlags: FLASHW_ALL,
++                            uCount: 1,
++                            dwTimeout: 0,
++                        });
++                    }
+                 }
+-
+-                // premium ragebait by windows, this is needed because the window
+-                // must have received an input event to be able to set itself to foreground
+-                // so let's just simulate user input as that seems to be the most reliable way
+-                // some more info: https://gist.github.com/Aetopia/1581b40f00cc0cadc93a0e8ccb65dc8c
+-                // bonus: this bug also doesn't manifest if you have vs attached to the process
+-                let inputs = [
+-                    INPUT {
+-                        r#type: INPUT_KEYBOARD,
+-                        Anonymous: INPUT_0 {
+-                            ki: KEYBDINPUT {
+-                                wVk: VK_MENU,
+-                                dwFlags: KEYBD_EVENT_FLAGS(0),
+-                                ..Default::default()
+-                            },
+-                        },
+-                    },
+-                    INPUT {
+-                        r#type: INPUT_KEYBOARD,
+-                        Anonymous: INPUT_0 {
+-                            ki: KEYBDINPUT {
+-                                wVk: VK_MENU,
+-                                dwFlags: KEYEVENTF_KEYUP,
+-                                ..Default::default()
+-                            },
+-                        },
+-                    },
+-                ];
+-                unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
+-
+-                // todo(windows)
+-                // crate `windows 0.56` reports true as Err
+-                unsafe { SetForegroundWindow(hwnd).as_bool() };
+             })
+             .detach();
+     }
+@@ -989,6 +1001,19 @@
+         self.state.is_fullscreen()
+     }
+ 
++    fn frame_waker(&self) -> Option<Rc<dyn Fn()>> {
++        let weak = Rc::downgrade(&self.inner);
++        Some(Rc::new(move || {
++            if let Some(window) = weak.upgrade() {
++                window.request_vsync();
++            }
++        }))
++    }
++
++    fn schedule_frame(&self) {
++        self.inner.request_vsync();
++    }
++
+     fn on_request_frame(&self, callback: Box<dyn FnMut(RequestFrameOptions)>) {
+         self.state.callbacks.request_frame.set(Some(callback));
+     }
+@@ -1010,6 +1035,11 @@
+             .state
+             .last_visibility
+             .set(Some(self.inner.visibility()));
++        self.inner.detach_ime_immediately(self.inner.hwnd);
++        if self.inner.visibility() == WindowVisibility::Hidden {
++            // Auxiliary-only launches create the home HWND already hidden.
++            self.inner.standby_shrunk.set(true);
++            self.state.renderer.borrow_mut().resize(size(DevicePixels(1), DevicePixels(1)));
++        }
+         self.inner
+             .state
+             .callbacks

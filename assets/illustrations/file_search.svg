@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="148" viewBox="0 0 360 148" fill="none">
+  <defs>
+    <linearGradient id="fs_glow" x1="60" y1="16" x2="300" y2="132" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E9EFFC" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#F6E7DF" stop-opacity="0.35"/>
+    </linearGradient>
+    <linearGradient id="fs_beam" x1="252" y1="24" x2="322" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3F67C6" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#3F67C6" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Subtle architectural ambient backdrop shapes -->
+  <rect x="44" y="14" width="272" height="120" rx="14" fill="url(#fs_glow)" opacity="0.55"/>
+  <path d="M266 28C294 28 316 50 316 78" stroke="#3F67C6" stroke-width="1.3" stroke-dasharray="3 4" opacity="0.45"/>
+  <path d="M276 42C294 42 308 56 308 74" stroke="#C96442" stroke-width="1.3" stroke-dasharray="2 3" opacity="0.45"/>
+
+  <!-- Left floating tilted document card -->
+  <g transform="translate(26 42) rotate(-6)">
+    <rect x="0" y="0" width="54" height="64" rx="7" fill="#FAF8F5" stroke="#DDD8CF" stroke-width="1.2"/>
+    <path d="M36 0V14C36 16.2 37.8 18 40 18H54" stroke="#DDD8CF" stroke-width="1.2"/>
+    <rect x="9" y="25" width="24" height="4" rx="2" fill="#3F67C6" opacity="0.72"/>
+    <rect x="9" y="34" width="35" height="3.5" rx="1.75" fill="#8E8980" opacity="0.45"/>
+    <rect x="9" y="42" width="28" height="3.5" rx="1.75" fill="#8E8980" opacity="0.35"/>
+    <rect x="9" y="50" width="18" height="3.5" rx="1.75" fill="#8E8980" opacity="0.28"/>
+  </g>
+
+  <!-- Right floating speed index badge -->
+  <g transform="translate(284 48) rotate(5)">
+    <rect x="0" y="0" width="48" height="54" rx="8" fill="#FAF8F5" stroke="#DDD8CF" stroke-width="1.2"/>
+    <rect x="8" y="9" width="32" height="16" rx="4" fill="#F6E7DF"/>
+    <path d="M25.5 12L21 18H24.6L23.2 22.5L28 16.5H24.4L25.5 12Z" fill="#C96442"/>
+    <rect x="8" y="31" width="24" height="3.5" rx="1.75" fill="#2C2A27" opacity="0.55"/>
+    <rect x="8" y="39" width="31" height="3" rx="1.5" fill="#8E8980" opacity="0.4"/>
+  </g>
+
+  <!-- Stacked shadow card under spotlight panel -->
+  <rect x="78" y="26" width="204" height="106" rx="11" fill="#EFECE6" opacity="0.9"/>
+
+  <!-- Main Spotlight Omni Search Panel -->
+  <rect x="70" y="18" width="220" height="112" rx="11" fill="#FEFEFE" stroke="#DDD8CF" stroke-width="1.3"/>
+
+  <!-- Top search input bar -->
+  <rect x="79" y="26" width="202" height="27" rx="7" fill="#FAF8F5" stroke="#DDD8CF" stroke-width="1.1"/>
+  <!-- Magnifying glass icon -->
+  <circle cx="93" cy="39" r="5.2" stroke="#3F67C6" stroke-width="1.8"/>
+  <path d="M97 43L100.5 46.5" stroke="#3F67C6" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Query bar + active caret -->
+  <rect x="107" y="36.5" width="58" height="5" rx="2.5" fill="#2C2A27" opacity="0.82"/>
+  <rect x="169" y="32.5" width="1.8" height="13" rx="0.9" fill="#C96442"/>
+  <!-- Right keycap outlines -->
+  <rect x="234" y="32" width="19" height="15" rx="3.5" fill="#FEFEFE" stroke="#DDD8CF" stroke-width="1"/>
+  <rect x="239" y="38.2" width="9" height="2.6" rx="1.3" fill="#8E8980" opacity="0.7"/>
+  <rect x="256" y="32" width="18" height="15" rx="3.5" fill="#FEFEFE" stroke="#DDD8CF" stroke-width="1"/>
+  <rect x="261" y="38.2" width="8" height="2.6" rx="1.3" fill="#8E8980" opacity="0.7"/>
+
+  <!-- Result Row 1 (Active Highlighted MFT Match) -->
+  <rect x="79" y="59" width="202" height="23" rx="6" fill="#E9EFFC"/>
+  <rect x="85" y="63.5" width="14" height="14" rx="3.5" fill="#3F67C6"/>
+  <path d="M92.6 66.8L89.6 70.8H92.1L91.2 74.2L94.6 70H92.1L92.6 66.8Z" fill="#FFFFFF"/>
+  <rect x="105" y="66.5" width="66" height="4.2" rx="2.1" fill="#2C2A27" opacity="0.88"/>
+  <rect x="105" y="73" width="44" height="3" rx="1.5" fill="#3F67C6" opacity="0.65"/>
+  <rect x="242" y="65.5" width="32" height="10" rx="5" fill="#FEFEFE" stroke="#3F67C6" stroke-opacity="0.35" stroke-width="1"/>
+  <rect x="249" y="69.2" width="18" height="2.6" rx="1.3" fill="#3F67C6"/>
+
+  <!-- Result Row 2 (Code / Full-text match) -->
+  <rect x="85" y="88" width="14" height="14" rx="3.5" fill="#E7F4EC"/>
+  <path d="M90.5 92.5L88.2 95L90.5 97.5M93.5 92.5L95.8 95L93.5 97.5" stroke="#3B8559" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="105" y="90.5" width="82" height="4" rx="2" fill="#2C2A27" opacity="0.68"/>
+  <rect x="105" y="96.8" width="56" height="3" rx="1.5" fill="#8E8980" opacity="0.5"/>
+  <rect x="250" y="91" width="24" height="8" rx="4" fill="#EFECE6"/>
+
+  <!-- Divider -->
+  <line x1="105" y1="106.5" x2="275" y2="106.5" stroke="#DDD8CF" stroke-width="0.9"/>
+
+  <!-- Result Row 3 (Folder / App) -->
+  <rect x="85" y="111" width="14" height="13" rx="3.5" fill="#FBF0DD"/>
+  <path d="M88.5 115H91.2L92.3 116.3H95.5V120.5H88.5V115Z" stroke="#B87A1E" stroke-width="1.2" stroke-linejoin="round"/>
+  <rect x="105" y="113.5" width="60" height="3.8" rx="1.9" fill="#2C2A27" opacity="0.58"/>
+  <rect x="105" y="119.5" width="38" height="2.8" rx="1.4" fill="#8E8980" opacity="0.42"/>
+  <rect x="246" y="114" width="28" height="7.5" rx="3.75" fill="#EFECE6"/>
+</svg>

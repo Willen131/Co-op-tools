@@ -1,0 +1,37 @@
+# Purpose: Independent Cargo workspace for Co-op Tools GPUI 120Hz shell host.
+# Entry: cargo check / cargo test / cargo build --manifest-path ui_host/gpui_shell/Cargo.toml
+# Scope: L5 ui_host/gpui_shell only (zero upward or sibling coupling).
+# Ownership: N-02 workspace root + Cargo.lock.
+# Thread: N/A (build manifest).
+# Failure: Build fails if MSVC 64-bit linker or Rust 1.100.1 MSVC is missing.
+
+[workspace]
+resolver = "2"
+members = [
+    "crates/coop_shell",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+
+[profile.dev]
+debug = 0
+incremental = false
+
+[profile.test]
+debug = 0
+incremental = false
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+debug = 0
+incremental = false
+panic = "unwind"
+
+[patch.crates-io]
+gpui-pre-windows = { path = "patches/gpui-pre-windows" }

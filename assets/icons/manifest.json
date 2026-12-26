@@ -1,0 +1,566 @@
+{
+  "count": 70,
+  "viewBox": "0 0 24 24",
+  "icons": [
+    {
+      "index": 0,
+      "enum": "BrandCoop",
+      "slug": "brand-coop",
+      "category": "brand",
+      "fillMode": true,
+      "pathCount": 3
+    },
+    {
+      "index": 1,
+      "enum": "NavHome",
+      "slug": "nav-home",
+      "category": "nav",
+      "fillMode": false,
+      "pathCount": 3
+    },
+    {
+      "index": 2,
+      "enum": "NavSearch",
+      "slug": "nav-search",
+      "category": "nav",
+      "fillMode": false,
+      "pathCount": 2
+    },
+    {
+      "index": 3,
+      "enum": "NavCapture",
+      "slug": "nav-capture",
+      "category": "nav",
+      "fillMode": false,
+      "pathCount": 5
+    },
+    {
+      "index": 4,
+      "enum": "NavInput",
+      "slug": "nav-input",
+      "category": "nav",
+      "fillMode": false,
+      "pathCount": 4
+    },
+    {
+      "index": 5,
+      "enum": "NavWindow",
+      "slug": "nav-window",
+      "category": "nav",
+      "fillMode": false,
+      "pathCount": 4
+    },
+    {
+      "index": 6,
+      "enum": "NavDevtools",
+      "slug": "nav-devtools",
+      "category": "nav",
+      "fillMode": false,
+      "pathCount": 2
+    },
+    {
+      "index": 7,
+      "enum": "NavSettings",
+      "slug": "nav-settings",
+      "category": "nav",
+      "fillMode": false,
+      "pathCount": 9
+    },
+    {
+      "index": 8,
+      "enum": "ToolOmniSearch",
+      "slug": "tool-omni-search",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 3
+    },
+    {
+      "index": 9,
+      "enum": "ToolBookmarks",
+      "slug": "tool-bookmarks",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 1
+    },
+    {
+      "index": 10,
+      "enum": "ToolCalculator",
+      "slug": "tool-calculator",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 7
+    },
+    {
+      "index": 11,
+      "enum": "ToolFileDialog",
+      "slug": "tool-file-dialog",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 3
+    },
+    {
+      "index": 12,
+      "enum": "ToolLocksmith",
+      "slug": "tool-locksmith",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 3
+    },
+    {
+      "index": 13,
+      "enum": "ToolCommandPalette",
+      "slug": "tool-command-palette",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 1
+    },
+    {
+      "index": 14,
+      "enum": "ToolSnip",
+      "slug": "tool-snip",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 5
+    },
+    {
+      "index": 15,
+      "enum": "ToolScrollCapture",
+      "slug": "tool-scroll-capture",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 4
+    },
+    {
+      "index": 16,
+      "enum": "ToolPin",
+      "slug": "tool-pin",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 2
+    },
+    {
+      "index": 17,
+      "enum": "ToolRecordStudio",
+      "slug": "tool-record-studio",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 3
+    },
+    {
+      "index": 18,
+      "enum": "ToolPhotoViewer",
+      "slug": "tool-photo-viewer",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 3
+    },
+    {
+      "index": 19,
+      "enum": "ToolSpotlight",
+      "slug": "tool-spotlight",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 4
+    },
+    {
+      "index": 20,
+      "enum": "ToolKeycast",
+      "slug": "tool-keycast",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 5
+    },
+    {
+      "index": 21,
+      "enum": "ToolBeautyShell",
+      "slug": "tool-beauty-shell",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 2
+    },
+    {
+      "index": 22,
+      "enum": "ToolWatermark",
+      "slug": "tool-watermark",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 1
+    },
+    {
+      "index": 23,
+      "enum": "ToolOcr",
+      "slug": "tool-ocr",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 7
+    },
+    {
+      "index": 24,
+      "enum": "ToolTranslate",
+      "slug": "tool-translate",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 4
+    },
+    {
+      "index": 25,
+      "enum": "ToolTableExtract",
+      "slug": "tool-table-extract",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 5
+    },
+    {
+      "index": 26,
+      "enum": "ToolClipboard",
+      "slug": "tool-clipboard",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 5
+    },
+    {
+      "index": 27,
+      "enum": "ToolPhrase",
+      "slug": "tool-phrase",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 3
+    },
+    {
+      "index": 28,
+      "enum": "ToolPasteQueue",
+      "slug": "tool-paste-queue",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 5
+    },
+    {
+      "index": 29,
+      "enum": "ToolTodo",
+      "slug": "tool-todo",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 2
+    },
+    {
+      "index": 30,
+      "enum": "ToolSync",
+      "slug": "tool-sync",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 2
+    },
+    {
+      "index": 31,
+      "enum": "ToolMouseGesture",
+      "slug": "tool-mouse-gesture",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 2
+    },
+    {
+      "index": 32,
+      "enum": "ToolKeyRemap",
+      "slug": "tool-key-remap",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 6
+    },
+    {
+      "index": 33,
+      "enum": "ToolSnapZones",
+      "slug": "tool-snap-zones",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 3
+    },
+    {
+      "index": 34,
+      "enum": "ToolWorkspaces",
+      "slug": "tool-workspaces",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 3
+    },
+    {
+      "index": 35,
+      "enum": "ToolAltTab",
+      "slug": "tool-alt-tab",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 3
+    },
+    {
+      "index": 36,
+      "enum": "ToolColorPicker",
+      "slug": "tool-color-picker",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 3
+    },
+    {
+      "index": 37,
+      "enum": "ToolPortKiller",
+      "slug": "tool-port-killer",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 2
+    },
+    {
+      "index": 38,
+      "enum": "ToolAwakeDimmer",
+      "slug": "tool-awake-dimmer",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 3
+    },
+    {
+      "index": 39,
+      "enum": "ToolAudioSwitch",
+      "slug": "tool-audio-switch",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 3
+    },
+    {
+      "index": 40,
+      "enum": "ToolCleanPaste",
+      "slug": "tool-clean-paste",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 4
+    },
+    {
+      "index": 41,
+      "enum": "ActRect",
+      "slug": "act-rect",
+      "category": "action",
+      "fillMode": false,
+      "pathCount": 1
+    },
+    {
+      "index": 42,
+      "enum": "ActEllipse",
+      "slug": "act-ellipse",
+      "category": "action",
+      "fillMode": false,
+      "pathCount": 1
+    },
+    {
+      "index": 43,
+      "enum": "ActLine",
+      "slug": "act-line",
+      "category": "action",
+      "fillMode": false,
+      "pathCount": 1
+    },
+    {
+      "index": 44,
+      "enum": "ActArrow",
+      "slug": "act-arrow",
+      "category": "action",
+      "fillMode": false,
+      "pathCount": 2
+    },
+    {
+      "index": 45,
+      "enum": "ActPen",
+      "slug": "act-pen",
+      "category": "action",
+      "fillMode": false,
+      "pathCount": 2
+    },
+    {
+      "index": 46,
+      "enum": "ActHighlight",
+      "slug": "act-highlight",
+      "category": "action",
+      "fillMode": false,
+      "pathCount": 2
+    },
+    {
+      "index": 47,
+      "enum": "ActMosaic",
+      "slug": "act-mosaic",
+      "category": "action",
+      "fillMode": false,
+      "pathCount": 5
+    },
+    {
+      "index": 48,
+      "enum": "ActBlur",
+      "slug": "act-blur",
+      "category": "action",
+      "fillMode": false,
+      "pathCount": 2
+    },
+    {
+      "index": 49,
+      "enum": "ActText",
+      "slug": "act-text",
+      "category": "action",
+      "fillMode": false,
+      "pathCount": 4
+    },
+    {
+      "index": 50,
+      "enum": "ActNumber",
+      "slug": "act-number",
+      "category": "action",
+      "fillMode": false,
+      "pathCount": 2
+    },
+    {
+      "index": 51,
+      "enum": "ActEraser",
+      "slug": "act-eraser",
+      "category": "action",
+      "fillMode": false,
+      "pathCount": 3
+    },
+    {
+      "index": 52,
+      "enum": "ActInpaint",
+      "slug": "act-inpaint",
+      "category": "action",
+      "fillMode": false,
+      "pathCount": 7
+    },
+    {
+      "index": 53,
+      "enum": "ActUndo",
+      "slug": "act-undo",
+      "category": "action",
+      "fillMode": false,
+      "pathCount": 2
+    },
+    {
+      "index": 54,
+      "enum": "ActRedo",
+      "slug": "act-redo",
+      "category": "action",
+      "fillMode": false,
+      "pathCount": 2
+    },
+    {
+      "index": 55,
+      "enum": "ActCopy",
+      "slug": "act-copy",
+      "category": "action",
+      "fillMode": false,
+      "pathCount": 2
+    },
+    {
+      "index": 56,
+      "enum": "ActSave",
+      "slug": "act-save",
+      "category": "action",
+      "fillMode": false,
+      "pathCount": 3
+    },
+    {
+      "index": 57,
+      "enum": "ActClose",
+      "slug": "act-close",
+      "category": "action",
+      "fillMode": false,
+      "pathCount": 2
+    },
+    {
+      "index": 58,
+      "enum": "ActCheck",
+      "slug": "act-check",
+      "category": "action",
+      "fillMode": false,
+      "pathCount": 1
+    },
+    {
+      "index": 59,
+      "enum": "ActChevronRight",
+      "slug": "act-chevron-right",
+      "category": "action",
+      "fillMode": false,
+      "pathCount": 1
+    },
+    {
+      "index": 60,
+      "enum": "ActThemeSun",
+      "slug": "act-theme-sun",
+      "category": "action",
+      "fillMode": false,
+      "pathCount": 9
+    },
+    {
+      "index": 61,
+      "enum": "ActThemeMoon",
+      "slug": "act-theme-moon",
+      "category": "action",
+      "fillMode": false,
+      "pathCount": 1
+    },
+    {
+      "index": 62,
+      "enum": "ActMicMute",
+      "slug": "act-mic-mute",
+      "category": "action",
+      "fillMode": false,
+      "pathCount": 5
+    },
+    {
+      "index": 63,
+      "enum": "ToolContentSearch",
+      "slug": "tool-content-search",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 8
+    },
+    {
+      "index": 64,
+      "enum": "ToolQuickLook",
+      "slug": "tool-quick-look",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 2
+    },
+    {
+      "index": 65,
+      "enum": "ToolCliMcp",
+      "slug": "tool-cli-mcp",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 5
+    },
+    {
+      "index": 66,
+      "enum": "ToolAnnotation",
+      "slug": "tool-annotation",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 3
+    },
+    {
+      "index": 67,
+      "enum": "ToolPinGroups",
+      "slug": "tool-pin-groups",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 4
+    },
+    {
+      "index": 68,
+      "enum": "ToolAutoZoom",
+      "slug": "tool-auto-zoom",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 9
+    },
+    {
+      "index": 69,
+      "enum": "ToolLuaAutomation",
+      "slug": "tool-lua-automation",
+      "category": "tool",
+      "fillMode": false,
+      "pathCount": 4
+    }
+  ]
+}

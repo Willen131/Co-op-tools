@@ -1,0 +1,41 @@
+# Purpose: Crate manifest for CoopTools_GpuiShell (gpui-kit 0.13.0 host).
+# Entry: library `coop_gpui_shell` and binary `CoopTools_GpuiShell`.
+# Scope: Theme tokens, typography, SVG icons, zero-wrap buttons, virtual list, Ctrl+K palette.
+# Ownership: L5 ui_host/gpui_shell/crates/coop_shell.
+# Thread: UI-Thread (GPUI main loop) + Win32 system probes.
+# Failure: Missing gpui-kit or Windows SDK libs fails compile/link.
+
+[package]
+name = "coop_gpui_shell"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "coop_gpui_shell"
+path = "src/lib.rs"
+
+[[bin]]
+name = "CoopTools_GpuiShell"
+path = "src/main.rs"
+
+[dependencies]
+base64 = "0.23.1"
+gpui-kit = { version = "0.13.0", default-features = false, features = ["gpui-pre", "component", "assets"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.58", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Dxgi",
+    "Win32_System_DataExchange",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }

@@ -1,0 +1,40 @@
+{
+  "name": "coop-tools",
+  "version-string": "0.1.0",
+  "builtin-baseline": "8cdd1410ea4e2b65c7e5176e63237240460886a6",
+  "features": {
+    "support": {
+      "description": "Static utility, scripting, barcode and test libraries",
+      "dependencies": [
+        "spdlog",
+        "nlohmann-json",
+        "sol2",
+        "lua",
+        "fmt",
+        "nu-book-zxing-cpp",
+        "gtest",
+        "zlib"
+      ]
+    },
+    "media": {
+      "description": "Static video and image codecs",
+      "dependencies": [
+        {
+          "name": "ffmpeg",
+          "features": ["gpl", "openh264", "x264", "vpx", "opus"]
+        },
+        "libwebp"
+      ]
+    },
+    "vision": {
+      "description": "Static image processing",
+      "dependencies": [
+        {
+          "name": "opencv4",
+          "default-features": false,
+          "features": ["dnn", "intrinsics", "jpeg", "png", "thread", "webp"]
+        }
+      ]
+    }
+  }
+}

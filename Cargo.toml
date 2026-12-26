@@ -1,0 +1,19 @@
+# Purpose: native content library workspace.
+# Entry: cargo build -p rust_content.
+# Boundary: GPUI resolves its own dependencies.
+# Ownership: Cargo manages the root lock file.
+# Thread: build time only.
+# Outputs: CARGO_TARGET_DIR under the project.
+[workspace]
+resolver = "2"
+members = ["crates/rust_content"]
+exclude = ["ui_host/gpui_shell"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+debug = 0
+incremental = false
+panic = "unwind"

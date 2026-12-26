@@ -1,0 +1,15 @@
+.build/
+/.agent_bus/
+/AUTONOMOUS_LOG.md
+/Co-op-Tools-Release-*.zip
+/Co-op-Tools-Release-*.zip.sha256
+/Co-op-Tools-Quick-Guide.md
+/Co-op-Tools-Beauty-Example.json
+.cargo_target/
+/bin/
+target/
+dist/
+__pycache__/
+*.pdb
+*.obj
+*.dmp

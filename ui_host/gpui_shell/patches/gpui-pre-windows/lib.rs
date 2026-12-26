@@ -1,0 +1,10 @@
+// Purpose: Expose the pinned GPUI Windows backend with demand-driven frames.
+// Entry: Same library name and public API as gpui-pre-windows 0.3.16.
+// Scope: Windows only. See README.md for upstream revision and license.
+// Ownership: Cargo generates the patched modules in OUT_DIR.
+// Thread: Application UI thread and on-demand VSync worker.
+// Failure: Missing generated code fails compilation.
+
+#![cfg(target_os = "windows")]
+
+include!(concat!(env!("OUT_DIR"), "/src/gpui_windows.rs"));
