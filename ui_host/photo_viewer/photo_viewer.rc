@@ -1,0 +1,38 @@
+// Purpose: Windows icon, manifest and version resources for PhotoViewer.
+// Entry: resource IDs consumed by viewer_app.cpp.
+// Layer: L5 ui_host
+// Thread: read-only process resources.
+// Ownership: immutable OS-mapped image section.
+// License: GPL-3.0
+#include <windows.h>
+
+1 RT_MANIFEST "photo_viewer.manifest"
+101 ICON "coop.ico"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 0,1,0,0
+ PRODUCTVERSION 0,1,0,0
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS 0x40004L
+ FILETYPE 0x1L
+ FILESUBTYPE 0x0L
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "Co-op Tools\0"
+      VALUE "FileDescription", "Co-op Tools Photo Viewer\0"
+      VALUE "FileVersion", "0.1.0.0\0"
+      VALUE "InternalName", "CoopTools_PhotoViewer\0"
+      VALUE "OriginalFilename", "CoopTools_PhotoViewer.exe\0"
+      VALUE "ProductName", "Co-op Tools\0"
+      VALUE "ProductVersion", "0.1.0.0\0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 1200
+  END
+END

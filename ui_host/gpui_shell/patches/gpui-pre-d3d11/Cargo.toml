@@ -1,0 +1,115 @@
+# Purpose: Pin the patched GPUI D3D11 backend with idle DXGI Trim support.
+# Entry: Cargo library gpui_d3d11 via lib.rs and build.rs.
+# Scope: gpui-pre-d3d11 0.3.16 dependencies and features.
+# Ownership: Apache-2.0 upstream manifest with a local build entry.
+# Thread: Cargo build process and UI thread D3D11 session.
+# Failure: Reject a missing or mismatched offline package at build time.
+# Derived from gpui-pre-d3d11 0.3.16 (Apache-2.0). See README.md.
+[package]
+edition = "2024"
+name = "gpui-pre-d3d11"
+version = "0.3.16"
+build = "build.rs"
+publish = false
+autolib = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+description = "Zed's `gpui_d3d11` crate (gpui-pre snapshot of zed@344bcda)"
+readme = false
+license = "Apache-2.0"
+repository = "https://github.com/zed-industries/zed"
+resolver = "2"
+
+[package.metadata.gpui-pre]
+zed-crate = "gpui_d3d11"
+zed-version = "0.1.0"
+zed-rev = "344bcda06a42124147911e689684d48a8853ef6b"
+
+[features]
+test-support = [
+    "gpui/test-support",
+    "dep:image",
+]
+
+[lib]
+name = "gpui_d3d11"
+path = "lib.rs"
+doctest = false
+
+[target.'cfg(target_os = "windows")'.dependencies.anyhow]
+version = "1.0.86"
+
+[target.'cfg(target_os = "windows")'.dependencies.etagere]
+version = "0.2"
+
+[target.'cfg(target_os = "windows")'.dependencies.gpui]
+version = "=0.3.16"
+default-features = false
+package = "gpui-pre"
+
+[target.'cfg(target_os = "windows")'.dependencies.gpui_util]
+version = "=0.3.16"
+package = "gpui-pre-util"
+
+[target.'cfg(target_os = "windows")'.dependencies.image]
+version = "0.25.1"
+features = [
+    "bmp",
+    "dds",
+    "exr",
+    "ff",
+    "gif",
+    "hdr",
+    "ico",
+    "jpeg",
+    "png",
+    "pnm",
+    "qoi",
+    "rayon",
+    "tga",
+    "tiff",
+    "webp",
+]
+optional = true
+default-features = false
+
+[target.'cfg(target_os = "windows")'.dependencies.itertools]
+version = "0.14.0"
+
+[target.'cfg(target_os = "windows")'.dependencies.log]
+version = "0.4"
+features = ["std"]
+default-features = false
+
+[target.'cfg(target_os = "windows")'.dependencies.parking_lot]
+version = "0.12.1"
+
+[target.'cfg(target_os = "windows")'.dependencies.windows]
+version = "0.62"
+features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_IO",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Ole",
+    "Win32_System_Threading",
+    "Win32_System_Variant",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_DirectComposition",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+]
+
+[target.'cfg(target_os = "windows")'.build-dependencies.find-msvc-tools]
+version = "0.1.11"

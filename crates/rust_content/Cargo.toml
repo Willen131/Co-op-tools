@@ -1,0 +1,15 @@
+# Purpose: SIMD search kernel
+# Entry: cargo build -p rust_content
+# Layer: L1 content
+# Thread: Build
+# Ownership: Cargo
+# License: GPL-3.0
+[package]
+name = "rust_content"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+description = "Co-op Tools mapped text search and UTF-16 snippet kernel"
+
+[lib]
+crate-type = ["staticlib", "rlib"]

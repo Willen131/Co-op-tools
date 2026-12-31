@@ -1,0 +1,33 @@
+// Purpose: Windows version identity and full-size product icon.
+// Entry: rc.exe via build.rs.
+// Scope: CoopTools_GpuiShell.exe.
+// Ownership: The workspace manifest supplies the package version.
+// Thread: Build time.
+// Failure: Missing files fail resource compilation.
+#include <winres.h>
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+101 ICON "coop.ico"
+1 VERSIONINFO
+ FILEVERSION @NUMERIC_VERSION@
+ PRODUCTVERSION @NUMERIC_VERSION@
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "040904b0"
+  BEGIN
+   VALUE "CompanyName", "Co-op Tools"
+   VALUE "FileDescription", "Co-op Tools GPUI Shell"
+   VALUE "FileVersion", "@VERSION@"
+   VALUE "InternalName", "CoopTools_GpuiShell"
+   VALUE "OriginalFilename", "CoopTools_GpuiShell.exe"
+   VALUE "ProductName", "Co-op Tools"
+   VALUE "ProductVersion", "@VERSION@"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x409, 1200
+ END
+END

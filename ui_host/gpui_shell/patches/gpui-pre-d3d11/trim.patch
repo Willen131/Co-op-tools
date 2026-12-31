@@ -1,0 +1,40 @@
+--- a/src/gpui_d3d11.rs
++++ b/src/gpui_d3d11.rs
+@@ -1,2 +1,0 @@
+-#![cfg(target_os = "windows")]
+-
+@@ -13,0 +11,3 @@
++use windows::Win32::Graphics::Direct3D11::{D3D11_QUERY_DESC, D3D11_QUERY_EVENT, ID3D11Query};
++use windows::Win32::Graphics::Dxgi::IDXGIDevice3;
++use windows::core::Interface;
+@@ -102,3 +103,24 @@
+         }
+     }
++
++    /// Synchronously drains queued GPU work and trims unused driver scratch pools.
++    pub fn trim(&self) {
++        unsafe {
++            let desc = D3D11_QUERY_DESC { Query: D3D11_QUERY_EVENT, MiscFlags: 0 };
++            let mut query: Option<ID3D11Query> = None;
++            if self.devices.device.CreateQuery(&desc, Some(&mut query)).is_ok() {
++                if let Some(q) = query {
++                    self.devices.device_context.End(&q);
++                    self.devices.device_context.Flush();
++                    let mut done: u32 = 0;
++                    let deadline = std::time::Instant::now() + Duration::from_millis(100);
++                    while std::time::Instant::now() < deadline {
++                        if self.devices.device_context.GetData(&q, Some(&mut done as *mut u32 as *mut _), 4, 0).is_ok() && done != 0 {
++                            break;
++                        }
++                        std::thread::yield_now();
++                    }
++                }
++            } else {
++                self.devices.device_context.Flush();
++            }
++            if let Ok(dxgi3) = self.devices.device.cast::<IDXGIDevice3>() {
++                dxgi3.Trim();
++            }
++        }
++    }
+ }
